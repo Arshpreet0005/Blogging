@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Modern Blogging Platform</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      font-family: "Segoe UI", sans-serif;
+      background: linear-gradient(135deg, #c6d9ec, #b5d1e6);
+      color: aquamarine;
+      margin: 0;
+      padding: 0;
+    }
+    .container {
+      max-width: 900px;
+      margin: auto;
+      padding: 20px;
+    }
+    h1 {
+      text-align: center;
+      color: #1a237e;
+      font-size: 2.5em;
+      margin-bottom: 15px;
+      text-shadow: 1px 1px 3px rgba(0,0,0,0.1);
+    }
+    .blog-form {
+      background: #e49898;
+      padding: 20px;
+      border-radius: 12px;
+      box-shadow: 0 8px 20px rgba(33,150,243,0.15);
+      margin-bottom: 30px;
+      border-left: 6px solid #42a5f5;
+    }
+    .blog-form input,
+    .blog-form textarea {
+      width: 100%;
+      padding: 12px;
+      margin: 10px 0;
+      font-size: 16px;
+      border: 1px solid #bbb;
+      border-radius: 8px;
+      outline: none;
+      background-color: #f9f9f9;
+      transition: 0.3s;
+    }
+    .blog-form input:focus,
+    .blog-form textarea:focus {
+      border-color: #42a5f5;
+      background-color: #fff;
+      box-shadow: 0 0 6px rgba(66,165,245,0.4);
+    }
+    .char-counter {
+      font-size: 12px;
+      color: #555;
+      text-align: right;
+    }
+    .blog-form button {
+      padding: 12px 25px;
+      background: linear-gradient(90deg, #42a5f5, #1e88e5);
+      color: white;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 16px;
+      transition: 0.3s;
+      font-weight: bold;
+    }
+    .blog-form button:hover {
+      background: linear-gradient(90deg, #1e88e5, #42a5f5);
+      transform: translateY(-1px) scale(1.03);
+      box-shadow: 0 4px 10px rgba(66,165,245,0.3);
+    }
+
+    .post {
+      background: #ffffff;
+      border-radius: 10px;
+      padding: 20px;
+      margin-bottom: 20px;
+      box-shadow: 0 6px 15px rgba(0,0,0,0.08);
+      transition: 0.3s;
+      border-top: 5px solid #42a5f5;
+    }
+    .post:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 10px 25px rgba(0,0,0,0.12);
+    }
+    .post h3 {
+      margin-top: 0;
+      color: #1565c0;
+    }
+    .post small {
+      display: block;
+      margin-bottom: 10px;
+      color: #607d8b;
+      font-size: 12px;
+    }
+    .post p {
+      color: #424242;
+      line-height: 1.5;
+    }
+    .post-buttons {
+      margin-top: 10px;
+    }
+    .post-buttons button {
+      padding: 8px 14px;
+      margin-right: 10px;
+      border: none;
+      cursor: pointer;
+      font-size: 14px;
+      border-radius: 5px;
+      transition: 0.3s;
+      font-weight: bold;
+    }
+    .edit-btn {
+      background-color: #ffca28;
+      color: #000;
+    }
+    .edit-btn:hover {
+      background-color: #ffb300;
+      box-shadow: 0 3px 6px rgba(255,193,7,0.3);
+    }
+    .delete-btn {
+      background-color: #ef5350;
+      color: white;
+    }
+    .delete-btn:hover {
+      background-color: #d32f2f;
+      box-shadow: 0 3px 6px rgba(239,83,80,0.3);
+    }
+
+    /* Toast notification */
+    #toast {
+      visibility: hidden;
+      min-width: 250px;
+      margin-left: -125px;
+      background-color: #212121;
+      color: #fff;
+      text-align: center;
+      border-radius: 8px;
+      padding: 12px;
+      position: fixed;
+      z-index: 999;
+      left: 50%;
+      bottom: 30px;
+      font-size: 14px;
+      opacity: 0;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+      transition: opacity 0.5s, bottom 0.5s;
+    }
+    #toast.show {
+      visibility: visible;
+      opacity: 1;
+      bottom: 50px;
+    }
+
+    @media (max-width: 600px) {
+      .container {
+        padding: 10px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>📝 Modern Blogging Platform</h1>
+
+    <div class="blog-form">
+      <input type="text" id="title" placeholder="Enter blog title" maxlength="60"/>
+      <textarea id="content" rows="5" placeholder="Write your blog post here..." maxlength="500"></textarea>
+      <div class="char-counter" id="charCounter">0 / 500</div>
+      <button onclick="savePost()">Publish</button>
+    </div>
+
+    <div id="postsContainer"></div>
+  </div>
+
+  <div id="toast"></div>
+
+  <script>
+    let posts = [];
+    let editIndex = -1;
+
+    const contentInput = document.getElementById("content");
+    const charCounter = document.getElementById("charCounter");
+
+    contentInput.addEventListener("input", () => {
+      charCounter.textContent = `${contentInput.value.length} / 500`;
+    });
+
+    function savePost() {
+      const titleInput = document.getElementById("title");
+      const title = titleInput.value.trim();
+      const content = contentInput.value.trim();
+
+      if (!title || !content) {
+        showToast("⚠️ Both title and content are required!");
+        return;
+      }
+
+      const date = new Date().toLocaleString();
+
+      if (editIndex === -1) {
+        posts.unshift({ title, content, date });
+        showToast("✅ Post published successfully!");
+      } else {
+        posts[editIndex] = { title, content, date };
+        editIndex = -1;
+        showToast("✏️ Post updated successfully!");
+      }
+
+      titleInput.value = "";
+      contentInput.value = "";
+      charCounter.textContent = "0 / 500";
+      renderPosts();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function renderPosts() {
+      const container = document.getElementById("postsContainer");
+      container.innerHTML = "";
+
+      posts.forEach((post, index) => {
+        const postDiv = document.createElement("div");
+        postDiv.className = "post";
+
+        const title = document.createElement("h3");
+        title.innerText = post.title;
+
+        const date = document.createElement("small");
+        date.innerText = `Published on ${post.date}`;
+
+        const content = document.createElement("p");
+        content.innerText = post.content;
+
+        const buttons = document.createElement("div");
+        buttons.className = "post-buttons";
+
+        const editBtn = document.createElement("button");
+        editBtn.className = "edit-btn";
+        editBtn.innerText = "Edit";
+        editBtn.onclick = () => editPost(index);
+
+        const deleteBtn = document.createElement("button");
+        deleteBtn.className = "delete-btn";
+        deleteBtn.innerText = "Delete";
+        deleteBtn.onclick = () => deletePost(index);
+
+        buttons.appendChild(editBtn);
+        buttons.appendChild(deleteBtn);
+
+        postDiv.appendChild(title);
+        postDiv.appendChild(date);
+        postDiv.appendChild(content);
+        postDiv.appendChild(buttons);
+
+        container.appendChild(postDiv);
+      });
+    }
+
+    function editPost(index) {
+      const post = posts[index];
+      document.getElementById("title").value = post.title;
+      document.getElementById("content").value = post.content;
+      charCounter.textContent = `${post.content.length} / 500`;
+      editIndex = index;
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function deletePost(index) {
+      if (confirm("Are you sure you want to delete this post?")) {
+        posts.splice(index, 1);
+        renderPosts();
+        showToast("🗑️ Post deleted successfully!");
+      }
+    }
+
+    function showToast(message) {
+      const toast = document.getElementById("toast");
+      toast.innerText = message;
+      toast.className = "show";
+      setTimeout(() => { toast.className = toast.className.replace("show", ""); }, 3000);
+    }
+  </script>
+</body>
+</html>
